@@ -12,10 +12,7 @@ de contribuinte, estado, regime de IVA, residência fiscal e situação de
 inadimplência, com cache automático e distinção clara entre NIF inexistente e
 fonte indisponível.
 
-**Demo:** <https://consultar-nif.2.25.21.126.sslip.io> · **API:** `GET /api/nif/<nif>/`
-
-> O domínio definitivo `consultar-nif.mulemba.digital` fica ativo assim que for
-> criado o registo DNS (A/CNAME) para o servidor Coolify.
+**Demo:** <https://dev-consultar-nif.mulemba.digital> · **API:** `GET /api/nif/<nif>/`
 
 ## Funcionalidades
 
@@ -115,9 +112,8 @@ novo provider em `apps/nif/providers/` e ativar `NIF_PROVIDER=agt` — ver
 ## Deploy
 
 - **Coolify (Mulemba):** projecto `Consultar NIF`, app `consultar-nif`, em
-  execução em <https://consultar-nif.2.25.21.126.sslip.io> (HTTPS/Let's Encrypt).
-  Domínio personalizado `consultar-nif.mulemba.digital` pendente de registo DNS;
-  ver [docs/DEPLOY.md](docs/DEPLOY.md).
+  execução em <https://dev-consultar-nif.mulemba.digital> (HTTPS via
+  Cloudflare/Traefik). Instruções em [docs/DEPLOY.md](docs/DEPLOY.md).
 - **Repositório:** <https://github.com/mulembadigital/consultar-nif>
 - Instruções de Docker, variáveis, DNS e TLS em [docs/DEPLOY.md](docs/DEPLOY.md).
 

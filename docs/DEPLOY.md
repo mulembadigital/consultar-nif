@@ -42,11 +42,10 @@ curl -s http://127.0.0.1:8000/api/nif/5000088927/
 - **Build pack:** Dockerfile (`/Dockerfile`, base `/`)
 - **Porta:** `8000`
 - **Health check:** `GET /healthz/` (porta 8000, HTTP; imagem inclui `curl`)
-- **URL pública actual:** <https://consultar-nif.2.25.21.126.sslip.io> (HTTPS
-  Let's Encrypt emitido pelo Traefik; `http` devolve `302` para `https`)
-- **Domínio personalizado:** `https://consultar-nif.mulemba.digital` — falta
-  criar o registo DNS (`A`/`CNAME` para o servidor Coolify); depois adicionar o
-  domínio à aplicação no Coolify e voltar a fazer deploy.
+- **Domínio principal:** <https://dev-consultar-nif.mulemba.digital> (DNS no
+  Cloudflare, proxy ativo, HTTPS válido)
+- **Domínio alternativo:** <https://consultar-nif.2.25.21.126.sslip.io> (HTTPS
+  Let's Encrypt emitido pelo Traefik)
 - **Volume:** não configurado; o `db.sqlite3` em `/app/data` é recriado a cada
   redeploy (o histórico de consultas reinicia). Configurar um volume em
   `/app/data` se for preciso persistir o histórico.
@@ -93,13 +92,18 @@ curl -X POST "$COOLIFY/api/v1/deploy" \
 
 ### DNS e TLS
 
-- **Actual:** o domínio `consultar-nif.2.25.21.126.sslip.io` resolve
-  automaticamente para o IP do servidor (sslip.io), pelo que o Let's Encrypt
-  emitiu certificado sem alterações de DNS.
-- **Para usar `consultar-nif.mulemba.digital`:** criar um registo `A` (ou
-  `CNAME`) no provedor DNS de `mulemba.digital` (Cloudflare) apontando para o
-  IP do servidor. Sem registo DNS o domínio não resolve e o certificado não é
-  emitido.
+- `dev-consultar-nif.mulemba.digital` está no Cloudflare (proxy ativo) e o
+  certificado de origem `*.mulemba.digital` é servido pelo Traefik/Coolify.
+- `consultar-nif.2.25.21.126.sslip.io` mantém-se como domínio alternativo
+  (resolve diretamente para o servidor e tem certificado Let's Encrypt próprio).
+
+### DNS e TLS (novo domínio)
+
+1. Criar um registo `A` (ou `CNAME`) no Cloudflare para o subdomínio desejado,
+   apontando para o IP do servidor Coolify (`2.25.21.126`).
+2. Com o proxy Cloudflare ativo, usar SSL **Full (strict)**.
+3. Adicionar o domínio à aplicação no Coolify (`domains`) e redeployar.
+4. Confirmar `https://<domínio>/healthz/` → `{"ok": true}`.
 - Com Cloudflare: começar em **DNS only** até o Let's Encrypt do Coolify ser
   emitido; depois ativar o proxy com SSL **Full (strict)**.
 - O certificado é emitido/renovado automaticamente pelo Traefik do Coolify.
