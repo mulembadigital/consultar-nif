@@ -4,7 +4,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Consultar NIF — Validação fiscal de contribuintes em Angola{% endblock %}</title>
+  <title>{{ seo.title|default:"Consultar NIF de contribuinte em Angola" }} · Consultar NIF</title>
+  <meta name="description" content="{{ seo.description|default:'Consulte gratuitamente dados fiscais de um contribuinte angolano pelo NIF: nome, tipo, estado, regime de IVA e residência fiscal. Inclui API JSON.' }}">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta name="author" content="Mulemba Digital">
+  <meta name="theme-color" content="#0f4c81">
+  <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+
+  <meta property="og:locale" content="pt_AO">
+  <meta property="og:type" content="{{ seo.type|default:'website' }}">
+  <meta property="og:site_name" content="Consultar NIF">
+  <meta property="og:title" content="{{ seo.title|default:'Consultar NIF de contribuinte em Angola' }}">
+  <meta property="og:description" content="{{ seo.description|default:'Valide NIF de contribuintes angolanos na fonte pública oficial e integre a consulta no seu sistema com a API JSON.' }}">
+  <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{{ seo.title|default:'Consultar NIF de contribuinte em Angola' }}">
+  <meta name="twitter:description" content="{{ seo.description|default:'Valide NIF de contribuintes angolanos na fonte pública oficial e integre a consulta no seu sistema com a API JSON.' }}">
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f4c81'/%3E%3Cpath d='M23 47V17h11a9 9 0 0 1 0 18h-7' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,34 +45,67 @@
   <script src="{% static 'js/htmx.min.js' %}"></script>
   <script defer src="{% static 'js/alpine.js' %}"></script>
   <meta name="csrf-token" content="{{ csrf_token }}">
-  {% block extra_head %}{% endblock %}
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "{{ request.scheme }}://{{ request.get_host }}/#website",
+        "url": "{{ request.scheme }}://{{ request.get_host }}/",
+        "name": "Consultar NIF",
+        "description": "Consulta de NIF de contribuintes angolanos na fonte pública oficial (AGT) com API JSON.",
+        "inLanguage": "pt-AO",
+        "publisher": {"@id": "{{ request.scheme }}://{{ request.get_host }}/#organization"}
+      },
+      {
+        "@type": "Organization",
+        "@id": "{{ request.scheme }}://{{ request.get_host }}/#organization",
+        "name": "Mulemba Digital",
+        "url": "https://mulemba.digital",
+        "email": "geral@mulemba.digital"
+      }
+    ]
+  }
+  </script>
+  {% block structured_data %}{% endblock %}
 </head>
 <body class="min-h-screen bg-base-200 font-sans text-base-content antialiased" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
 
+  <a href="#conteudo" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-content">
+    Saltar para o conteúdo
+  </a>
+
   <header class="sticky top-0 z-40 border-b border-base-300/80 bg-base-100/85 backdrop-blur-md">
     <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
-      <a href="{% url 'nif:consulta' %}" class="flex items-center gap-2.5">
-        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-content shadow-sm">
+      <a href="{% url 'nif:consulta' %}" class="flex items-center gap-2.5" aria-label="Consultar NIF — página inicial">
+        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-content shadow-sm" aria-hidden="true">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         </span>
         <span class="font-display text-lg font-bold tracking-tight">Consultar<span class="text-primary">NIF</span></span>
       </a>
-      <nav class="flex items-center gap-1 text-sm font-medium text-base-content/70">
-        <a href="#consulta" class="rounded-lg px-3 py-2 transition hover:bg-base-200 hover:text-base-content">Consulta</a>
-        <a href="#api" class="rounded-lg px-3 py-2 transition hover:bg-base-200 hover:text-base-content">API</a>
-        <a href="#recentes" class="hidden rounded-lg px-3 py-2 transition hover:bg-base-200 hover:text-base-content sm:block">Recentes</a>
+      <nav aria-label="Navegação principal" class="flex items-center gap-1 text-sm font-medium text-base-content/70">
+        <a href="{% url 'nif:consulta' %}#consulta" class="rounded-lg px-3 py-2 transition hover:bg-base-200 hover:text-base-content">Consulta</a>
+        <a href="{% url 'nif:consulta' %}#api" class="rounded-lg px-3 py-2 transition hover:bg-base-200 hover:text-base-content">API</a>
+        <a href="{% url 'nif:documentacao' %}" class="rounded-lg px-3 py-2 transition hover:bg-base-200 hover:text-base-content">Documentação</a>
       </nav>
     </div>
   </header>
 
-  <main>
+  <main id="conteudo">
     {% block content %}{% endblock %}
   </main>
 
   <footer class="border-t border-base-300/80 bg-base-100">
-    <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-5 py-6 text-xs text-base-content/60 sm:flex-row">
-      <p>Consultar NIF · validação fiscal para Angola</p>
-      <p>Fonte pública: Portal do Contribuinte · AGT / Minfin</p>
+    <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-5 py-6 text-xs text-base-content/60 sm:flex-row">
+      <p>© 2026 Consultar NIF · Mulemba Digital · validação fiscal para Angola</p>
+      <nav aria-label="Navegação do rodapé" class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+        <a class="hover:text-primary" href="{% url 'nif:documentacao' %}">Documentação</a>
+        <a class="hover:text-primary" href="{% url 'nif:consulta' %}#api">API</a>
+        <a class="hover:text-primary" href="https://github.com/mulembadigital/consultar-nif" rel="noopener">Código-fonte</a>
+        <span>Fonte pública: Portal do Contribuinte · AGT/Minfin</span>
+      </nav>
     </div>
   </footer>
 

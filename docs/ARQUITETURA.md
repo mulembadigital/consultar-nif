@@ -24,7 +24,7 @@ O projecto segue uma separação simples em camadas, unidirecional:
 
 ```
 views → services → providers → fonte externa
-views → selectors → models
+views → models (registo de consultas)
 ```
 
 ## Apps e módulos
@@ -35,9 +35,10 @@ views → selectors → models
 | `apps/nif/providers/base.py` | Contrato `NifProvider.lookup(nif) -> NifResult` e exceções de domínio (`NifInvalid`, `NifNotFound`, `NifProviderUnavailable`). |
 | `apps/nif/providers/portal.py` | Cliente HTTP do Portal do Contribuinte: obtém `ViewState`, submete o formulário, faz parsing com BeautifulSoup. |
 | `apps/nif/services.py` | Normalização do NIF, cache, chamada ao provider, distinção de erros e registo. |
-| `apps/nif/selectors.py` | Leituras (consultas recentes). |
 | `apps/nif/views/public/consulta.py` | Página pública e resposta parcial HTMX. |
 | `apps/nif/views/public/api.py` | Endpoint JSON, autenticação opcional por API key. |
+| `apps/nif/views/public/documentacao.py` | Manual de instruções público (`/documentacao/`). |
+| `apps/nif/views/public/seo.py` | `robots.txt`, `sitemap.xml` e `llms.txt` (SEO/AEO). |
 | `apps/nif/views/public/health.py` | `GET /healthz/` para health checks de infraestrutura. |
 
 ## Fluxo de uma consulta
@@ -103,8 +104,11 @@ comentários (ex.: "Indicador de Não Residentes").
   AGT quando existirem credenciais, sem alterar views, cache ou API.
 - **Cache obrigatório para simpatia com a fonte**: evita repetir consultas em
   fluxos de formulário (blur, re-submissão, etc.).
-- **Dados de registo no modelo**: o histórico serve de auditoria e aparece na
-  página e no admin; não é usado para enriquecer respostas.
+- **Dados de registo no modelo**: o histórico serve de auditoria no admin; não
+  aparece na página pública nem é usado para enriquecer respostas.
+- **SEO/AEO**: JSON-LD (`WebApplication`, `FAQPage`, `TechArticle`,
+  `BreadcrumbList`), FAQ com respostas diretas, `llms.txt` e robots que permitem
+  explicitamente os robôs dos motores de resposta.
 - **Tailwind/DaisyUI em runtime local**: `assets/js/tailwindcss.js` gera estilos
   no browser a partir de `assets/css/daisyui.css` e do bloco
   `<style type="text/tailwindcss">` em `templates/base.html`. Não requer Node nem

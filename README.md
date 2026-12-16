@@ -17,7 +17,8 @@ fonte indisponível.
 ## Funcionalidades
 
 - Página pública em HTMX: valida o NIF e mostra o cartão do contribuinte sem
-  recarregar a página; inclui histórico de consultas recentes.
+  recarregar a página.
+- Manual de instruções completo em `/documentacao/` (interface, API, erros, FAQ).
 - Endpoint JSON para integração com outros sistemas, com códigos de erro
   semânticos (`404 NIF_NOT_FOUND` vs `503 SOURCE_UNAVAILABLE`).
 - Cache de 24 h para resultados encontrados e 5 min para inexistentes.
@@ -25,6 +26,8 @@ fonte indisponível.
 - Provider desacoplado (`NifProvider`) para trocar para o webservice oficial da AGT
   sem tocar em views/API/serviços.
 - Admin Django em `/gestao/` e health check em `/healthz/`.
+- SEO/AEO: meta tags, Open Graph, JSON-LD (WebApplication, FAQPage, TechArticle),
+  `robots.txt`, `sitemap.xml` e `llms.txt`.
 - Dockerfile de produção (gunicorn + whitenoise) e deploy em Coolify.
 
 ## Stack
@@ -38,6 +41,7 @@ fonte indisponível.
 ## Documentação
 
 - [Arquitetura](docs/ARQUITETURA.md) — fluxo, camadas, cache, semântica de erros e provider
+- [Manual de instruções](docs/MANUAL.md) — guia completo de utilização (também em `/documentacao/`)
 - [API](docs/API.md) — endpoint JSON, campos, erros, exemplos
 - [Desenvolvimento](docs/DESENVOLVIMENTO.md) — setup, testes, variáveis de ambiente, adicionar provider AGT
 - [Deploy](docs/DEPLOY.md) — Docker, Coolify, DNS/TLS e segurança
@@ -125,9 +129,8 @@ apps/nif/
   models.py             ConsultaNif (registo de consultas)
   providers/            contrato + PortalContribuinteProvider
   services.py           normalização, cache, registo e orquestração
-  selectors.py          leituras (consultas recentes)
-  views/public/         página HTMX + endpoint JSON + healthz
-  templates/nif/        consulta.html + partials/resultado.html
+  views/public/         página HTMX, documentação, endpoint JSON, healthz, SEO
+  templates/nif/        consulta.html, documentacao.html + partials/resultado.html
   tests/                parser, serviços, views, API
 templates/              base.html + cotton/field.html
 assets/                 CSS (DaisyUI) e JS (HTMX, Alpine, Tailwind runtime)

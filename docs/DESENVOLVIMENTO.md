@@ -27,7 +27,7 @@ uv run manage.py createsuperuser
 ## Testes e qualidade
 
 ```bash
-uv run manage.py test apps.nif      # 24 testes (parser, serviços, views, API)
+uv run manage.py test apps.nif      # 31 testes (parser, serviços, views, API, SEO)
 uv run ruff check .                 # lint
 ```
 
@@ -54,7 +54,6 @@ as chaves.
 | `NIF_PORTAL_TIMEOUT` | `30` | Timeout HTTP (segundos). |
 | `NIF_PORTAL_TLS_VERIFY` | `True` | Verificação TLS do portal. |
 | `NIF_API_KEY` | vazio | Protege o endpoint JSON quando definida. |
-| `NIF_RECENTES_LIMITE` | `8` | Linhas de histórico na página inicial. |
 | `NIF_LOG_LEVEL` | `INFO` | Nível dos logs de `apps.nif`. |
 
 ## Nota sobre TLS no portal
@@ -88,10 +87,10 @@ config/
   settings/{base,dev,prod}.py
   urls.py, asgi.py, wsgi.py
 apps/nif/
-  admin.py, models.py, selectors.py, services.py, urls.py
+  admin.py, models.py, services.py, urls.py
   providers/{base,portal}.py + __init__.py
-  views/public/{consulta,api,health}.py
-  templates/nif/{consulta.html, partials/resultado.html}
+  views/public/{consulta,documentacao,api,health,seo}.py
+  templates/nif/{consulta.html, documentacao.html, partials/resultado.html}
   tests/{test_portal_provider,test_services,test_views}.py
   migrations/0001_initial.py
 templates/base.html + templates/cotton/field.html

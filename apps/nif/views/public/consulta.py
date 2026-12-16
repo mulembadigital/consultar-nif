@@ -2,10 +2,16 @@
 from django.shortcuts import render
 
 from apps.nif.providers import NifInvalid, NifNotFound, NifProviderUnavailable
-from apps.nif.selectors import listar_consultas_recentes
 from apps.nif.services import consultar_nif
 
-EXEMPLOS = ["5000088927", "006887386BE049", "5417893000"]
+SEO = {
+    "title": "Consultar NIF de contribuinte em Angola",
+    "description": (
+        "Consulte gratuitamente os dados fiscais de um contribuinte angolano pelo NIF: "
+        "nome, tipo, estado, regime de IVA e residência fiscal. Inclui API JSON."
+    ),
+    "type": "website",
+}
 
 
 def _consultar(request):
@@ -20,7 +26,7 @@ def _consultar(request):
         "nif_consultado": "",
     }
     if not nif:
-        return contexto, False
+        return contexto
 
     try:
         resultado, from_cache = consultar_nif(nif)
@@ -46,13 +52,13 @@ def _consultar(request):
             erro_tipo="indisponivel",
             nif_consultado=nif.strip().upper(),
         )
-    return contexto, True
+    return contexto
 
 
 def consulta_view(request):
     veio_post = request.method == "POST"
     if veio_post:
-        contexto, _ = _consultar(request)
+        contexto = _consultar(request)
         contexto["consultou"] = True
     else:
         contexto = {
@@ -68,6 +74,5 @@ def consulta_view(request):
     if veio_post and request.htmx:
         return render(request, "nif/partials/resultado.html", contexto)
 
-    contexto["recentes"] = listar_consultas_recentes()
-    contexto["exemplos"] = EXEMPLOS
+    contexto["seo"] = SEO
     return render(request, "nif/consulta.html", contexto)

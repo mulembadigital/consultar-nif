@@ -1,6 +1,70 @@
 {% extends "base.html" %}
 
-{% block title %}Consultar NIF — {{ nif_consultado|default:"Validação fiscal" }}{% endblock %}
+{% block structured_data %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Consultar NIF",
+  "url": "{{ request.scheme }}://{{ request.get_host }}{% url 'nif:consulta' %}",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Web",
+  "inLanguage": "pt-AO",
+  "isAccessibleForFree": true,
+  "description": "Consulta NIF de contribuintes angolanos na fonte pública oficial (AGT): nome, tipo, estado, regime de IVA e residência fiscal. Inclui API JSON.",
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "AOA"},
+  "publisher": {"@type": "Organization", "name": "Mulemba Digital", "url": "https://mulemba.digital"}
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "O que é o NIF em Angola?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "O NIF (Número de Identificação Fiscal) é o número que identifica cada contribuinte em Angola, pessoa singular ou empresa. Para pessoas singulares pode coincidir com o número do Bilhete de Identidade."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Como validar um NIF em Angola?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Escreva o NIF no campo de consulta desta página e clique em Consultar. O sistema devolve o nome, tipo de contribuinte, estado, regime de IVA e residência fiscal registados na fonte pública oficial da AGT."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "A consulta de NIF é gratuita?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Sim. A consulta básica é gratuita. O endpoint JSON também está disponível sem custo, com cache de 24 horas para resultados encontrados e 5 minutos para NIF inexistentes."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "O que significa NIF não encontrado?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Significa que a fonte oficial confirmou que o NIF não existe, normalmente por erro de digitação ou porque o contribuinte ainda não está registado. Confirme o número antes de assumir que não existe. Se o serviço estiver indisponível, a mensagem é diferente: nesse caso repita a consulta mais tarde."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Posso usar a consulta de NIF no meu sistema?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Sim. A API JSON permite integrar a validação em ERPs, CRMs e plataformas: GET /api/nif/{nif}/ devolve os dados do contribuinte e códigos de erro claros (422 formato inválido, 404 NIF inexistente, 503 fonte indisponível)."
+      }
+    }
+  ]
+}
+</script>
+{% endblock %}
 
 {% block content %}
 <section id="consulta" class="relative overflow-hidden border-b border-base-300/70 bg-base-100">
@@ -34,7 +98,7 @@
         <label for="nif-input" class="sr-only">Número de Identificação Fiscal</label>
         <div class="flex flex-col gap-2 sm:flex-row">
           <div class="relative flex-1">
-            <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-base-content/35">
+            <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-base-content/35" aria-hidden="true">
               <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="14" x="3" y="5" rx="2"/><path d="M7 15h4"/><path d="M15 15h2"/><path d="M7 11h2"/><path d="M11 11h6"/></svg>
             </span>
             <input id="nif-input"
@@ -47,27 +111,19 @@
                    autocomplete="off"
                    autocapitalize="characters"
                    spellcheck="false"
+                   inputmode="text"
+                   aria-describedby="nif-ajuda"
                    class="input input-bordered input-lg w-full pl-12 font-mono text-base tracking-wide focus:border-primary focus:outline-none" />
           </div>
           <button id="nif-btn" type="submit" class="btn btn-primary btn-lg gap-2 shadow-sm">
-            <span id="nif-spinner" class="loading loading-spinner loading-sm htmx-indicator"></span>
+            <span id="nif-spinner" class="loading loading-spinner loading-sm htmx-indicator" aria-hidden="true"></span>
             <span>Consultar</span>
           </button>
         </div>
+        <p id="nif-ajuda" class="mt-2 px-1 text-left text-xs text-base-content/50">
+          Aceita NIF de empresa (ex.: 5000088927) ou de pessoa singular/BI (ex.: 006887386BE049), com 9 a 15 caracteres.
+        </p>
       </form>
-
-      {% if exemplos %}
-      <div class="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs text-base-content/55" x-data>
-        <span>Experimentar:</span>
-        {% for ex in exemplos %}
-        <button type="button"
-                class="rounded-full border border-base-300 bg-base-100 px-3 py-1 font-mono text-[11px] text-base-content/70 transition hover:border-primary/50 hover:text-primary"
-                @click="const i=document.getElementById('nif-input'); i.value='{{ ex }}'; i.focus();">
-          {{ ex }}
-        </button>
-        {% endfor %}
-      </div>
-      {% endif %}
 
       <div id="resultado" class="mt-6 scroll-mt-24" aria-live="polite">
         {% if consultou %}
@@ -78,92 +134,175 @@
   </div>
 </section>
 
-<section id="api" class="mx-auto max-w-6xl px-5 py-14">
-  <div class="grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
-    <div>
-      <p class="text-xs font-bold uppercase tracking-[0.2em] text-primary">Integração</p>
-      <h2 class="mt-2 font-display text-2xl font-bold sm:text-3xl">Um endpoint JSON para o teu sistema</h2>
-      <p class="mt-3 max-w-lg text-[15px] leading-relaxed text-base-content/65">
-        O mesmo motor de consulta está disponível por HTTP. Respostas estáveis, com distinção clara
-        entre NIF inexistente (<code class="font-mono text-xs">404</code>) e fonte indisponível
-        (<code class="font-mono text-xs">503</code>), e cache automático.
-      </p>
-      <div class="mt-5 flex flex-wrap gap-2 text-xs">
-        <span class="badge badge-outline border-base-300 bg-base-100">GET</span>
-        <span class="badge badge-outline border-base-300 bg-base-100">JSON</span>
-        <span class="badge badge-outline border-base-300 bg-base-100">Cache 24 h</span>
-        <span class="badge badge-outline border-base-300 bg-base-100">Opcional: X-API-Key</span>
-      </div>
-    </div>
+<section id="o-que-e" class="mx-auto max-w-6xl px-5 py-14">
+  <div class="mx-auto max-w-3xl">
+    <p class="text-xs font-bold uppercase tracking-[0.2em] text-primary">Em resumo</p>
+    <h2 class="mt-2 font-display text-2xl font-bold sm:text-3xl">O que é e para que serve</h2>
+    <p class="mt-3 text-[15px] leading-relaxed text-base-content/70">
+      <strong>O Consultar NIF é uma ferramenta gratuita que valida um NIF angolano</strong> e devolve os dados
+      fiscais do contribuinte (nome, tipo, estado, regime de IVA e residência fiscal) a partir da fonte
+      pública oficial da AGT. Serve para confirmar a identidade fiscal de clientes e fornecedores antes
+      de emitir faturas, assinar contratos ou criar contas em plataformas.
+    </p>
+  </div>
 
-    <div class="overflow-hidden rounded-2xl border border-base-300 bg-[#0d1726] text-[#dbe7f3] shadow-lg" x-data="{ copiado: false }">
-      <div class="flex items-center justify-between border-b border-white/10 px-4 py-3">
-        <div class="flex items-center gap-2 text-xs font-semibold text-white/70">
-          <span class="h-2.5 w-2.5 rounded-full bg-[#ff5f57]/80"></span>
-          <span class="h-2.5 w-2.5 rounded-full bg-[#febc2e]/80"></span>
-          <span class="h-2.5 w-2.5 rounded-full bg-[#28c840]/80"></span>
-          <span class="ml-2">Exemplo</span>
-        </div>
-        <button type="button" class="rounded-md border border-white/15 px-2.5 py-1 text-[11px] font-medium text-white/70 transition hover:border-white/35 hover:text-white"
-                @click="navigator.clipboard.writeText($refs.cmd.innerText); copiado=true; setTimeout(()=>copiado=false, 1500)"
-                x-text="copiado ? 'Copiado!' : 'Copiar'">Copiar</button>
-      </div>
-      <pre class="overflow-x-auto p-4 font-mono text-[12.5px] leading-relaxed" x-ref="cmd">curl "{{ request.scheme }}://{{ request.get_host }}{% url 'nif:api_nif' '5000088927' %}" \
-  -H "Accept: application/json"</pre>
+  <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="rounded-xl border border-base-300 bg-base-100 p-5">
+      <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>
+      </span>
+      <h3 class="mt-3 font-display text-sm font-bold">Onboarding de clientes</h3>
+      <p class="mt-1 text-sm leading-relaxed text-base-content/65">Confirme o NIF antes de criar contas em plataformas digitais.</p>
+    </div>
+    <div class="rounded-xl border border-base-300 bg-base-100 p-5">
+      <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg>
+      </span>
+      <h3 class="mt-3 font-display text-sm font-bold">Faturação</h3>
+      <p class="mt-1 text-sm leading-relaxed text-base-content/65">Valide os dados fiscais antes de emitir faturas e documentos equivalentes.</p>
+    </div>
+    <div class="rounded-xl border border-base-300 bg-base-100 p-5">
+      <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>
+      </span>
+      <h3 class="mt-3 font-display text-sm font-bold">Contratos</h3>
+      <p class="mt-1 text-sm leading-relaxed text-base-content/65">Verifique a identidade fiscal antes da assinatura de contratos.</p>
+    </div>
+    <div class="rounded-xl border border-base-300 bg-base-100 p-5">
+      <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>
+      </span>
+      <h3 class="mt-3 font-display text-sm font-bold">ERP, CRM e SaaS</h3>
+      <p class="mt-1 text-sm leading-relaxed text-base-content/65">Integre a validação fiscal nos seus sistemas através da API JSON.</p>
     </div>
   </div>
 </section>
 
-<section id="recentes" class="border-t border-base-300/70 bg-base-100">
-  <div class="mx-auto max-w-6xl px-5 py-12">
-    <div class="flex items-end justify-between gap-4">
+<section id="api" class="border-y border-base-300/70 bg-base-100">
+  <div class="mx-auto max-w-6xl px-5 py-14">
+    <div class="grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
       <div>
-        <p class="text-xs font-bold uppercase tracking-[0.2em] text-primary">Histórico</p>
-        <h2 class="mt-2 font-display text-2xl font-bold">Consultas recentes</h2>
+        <p class="text-xs font-bold uppercase tracking-[0.2em] text-primary">Integração</p>
+        <h2 class="mt-2 font-display text-2xl font-bold sm:text-3xl">Um endpoint JSON para o teu sistema</h2>
+        <p class="mt-3 max-w-lg text-[15px] leading-relaxed text-base-content/65">
+          O mesmo motor de consulta está disponível por HTTP. Respostas estáveis, com distinção clara
+          entre NIF inexistente (<code class="font-mono text-xs">404</code>) e fonte indisponível
+          (<code class="font-mono text-xs">503</code>), e cache automático.
+        </p>
+        <div class="mt-5 flex flex-wrap gap-2 text-xs">
+          <span class="badge badge-outline border-base-300 bg-base-100">GET</span>
+          <span class="badge badge-outline border-base-300 bg-base-100">JSON</span>
+          <span class="badge badge-outline border-base-300 bg-base-100">Cache 24 h</span>
+          <span class="badge badge-outline border-base-300 bg-base-100">Opcional: X-API-Key</span>
+        </div>
+        <a href="{% url 'nif:documentacao' %}#api" class="btn btn-outline btn-sm mt-6 gap-2">
+          Ver manual completo da API
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a>
       </div>
-      <span class="text-xs text-base-content/50">Últimas {{ recentes|length }}</span>
-    </div>
 
-    {% if recentes %}
-    <div class="mt-6 overflow-hidden rounded-2xl border border-base-300">
-      <div class="overflow-x-auto">
-        <table class="table bg-base-100">
-          <thead class="bg-base-200/60 text-xs uppercase tracking-wider text-base-content/55">
-            <tr>
-              <th>NIF</th>
-              <th>Contribuinte</th>
-              <th>Estado</th>
-              <th>Resultado</th>
-              <th class="text-right">Hora</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for c in recentes %}
-            <tr class="hover:bg-base-200/40">
-              <td class="font-mono text-sm">{{ c.nif }}</td>
-              <td class="max-w-[260px] truncate text-sm text-base-content/80">{{ c.nome|default:"—" }}</td>
-              <td class="text-sm text-base-content/65">{{ c.estado|default:"—" }}</td>
-              <td>
-                {% if c.encontrado %}
-                  <span class="badge badge-success badge-soft badge-sm">Encontrado{% if c.from_cache %} · cache{% endif %}</span>
-                {% elif c.erro %}
-                  <span class="badge badge-warning badge-soft badge-sm">Sem resultado</span>
-                {% else %}
-                  <span class="badge badge-neutral badge-sm">—</span>
-                {% endif %}
-              </td>
-              <td class="text-right font-mono text-xs text-base-content/50">{{ c.criado_em|date:"d/m H:i" }}</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+      <div class="overflow-hidden rounded-2xl border border-base-300 bg-[#0d1726] text-[#dbe7f3] shadow-lg" x-data="{ copiado: false }">
+        <div class="flex items-center justify-between border-b border-white/10 px-4 py-3">
+          <div class="flex items-center gap-2 text-xs font-semibold text-white/70">
+            <span class="h-2.5 w-2.5 rounded-full bg-[#ff5f57]/80"></span>
+            <span class="h-2.5 w-2.5 rounded-full bg-[#febc2e]/80"></span>
+            <span class="h-2.5 w-2.5 rounded-full bg-[#28c840]/80"></span>
+            <span class="ml-2">Exemplo</span>
+          </div>
+          <button type="button" class="rounded-md border border-white/15 px-2.5 py-1 text-[11px] font-medium text-white/70 transition hover:border-white/35 hover:text-white"
+                  @click="navigator.clipboard.writeText($refs.cmd.innerText); copiado=true; setTimeout(()=>copiado=false, 1500)"
+                  x-text="copiado ? 'Copiado!' : 'Copiar'">Copiar</button>
+        </div>
+        <pre class="overflow-x-auto p-4 font-mono text-[12.5px] leading-relaxed" x-ref="cmd">curl "{{ request.scheme }}://{{ request.get_host }}{% url 'nif:api_nif' '5000088927' %}" \
+  -H "Accept: application/json"</pre>
       </div>
     </div>
-    {% else %}
-    <div class="mt-6 rounded-2xl border border-dashed border-base-300 bg-base-200/30 px-6 py-10 text-center text-sm text-base-content/55">
-      Ainda não há consultas registadas. Introduz um NIF acima para começar.
+  </div>
+</section>
+
+<section id="faq" class="mx-auto max-w-3xl px-5 py-14">
+  <div class="text-center">
+    <p class="text-xs font-bold uppercase tracking-[0.2em] text-primary">Dúvidas frequentes</p>
+    <h2 class="mt-2 font-display text-2xl font-bold sm:text-3xl">Perguntas frequentes</h2>
+  </div>
+
+  <div class="mt-8 space-y-3">
+    <details class="group rounded-xl border border-base-300 bg-base-100 px-5 py-4" open>
+      <summary class="cursor-pointer list-none font-semibold">
+        <span class="flex items-center justify-between gap-4">
+          O que é o NIF em Angola?
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </span>
+      </summary>
+      <p class="mt-3 text-sm leading-relaxed text-base-content/70">
+        O NIF (Número de Identificação Fiscal) é o número que identifica cada contribuinte em Angola,
+        pessoa singular ou empresa. Para pessoas singulares pode coincidir com o número do Bilhete de Identidade.
+      </p>
+    </details>
+    <details class="group rounded-xl border border-base-300 bg-base-100 px-5 py-4">
+      <summary class="cursor-pointer list-none font-semibold">
+        <span class="flex items-center justify-between gap-4">
+          Como validar um NIF em Angola?
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </span>
+      </summary>
+      <p class="mt-3 text-sm leading-relaxed text-base-content/70">
+        Escreva o NIF no campo de consulta desta página e clique em Consultar. O sistema devolve o nome,
+        tipo de contribuinte, estado, regime de IVA e residência fiscal registados na fonte pública
+        oficial da AGT. Não é possível validar o NIF apenas por um dígito de controlo: é necessário consultar a base oficial.
+      </p>
+    </details>
+    <details class="group rounded-xl border border-base-300 bg-base-100 px-5 py-4">
+      <summary class="cursor-pointer list-none font-semibold">
+        <span class="flex items-center justify-between gap-4">
+          A consulta de NIF é gratuita?
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </span>
+      </summary>
+      <p class="mt-3 text-sm leading-relaxed text-base-content/70">
+        Sim. A consulta básica é gratuita. O endpoint JSON também está disponível sem custo, com cache
+        de 24 horas para resultados encontrados e 5 minutos para NIF inexistentes.
+      </p>
+    </details>
+    <details class="group rounded-xl border border-base-300 bg-base-100 px-5 py-4">
+      <summary class="cursor-pointer list-none font-semibold">
+        <span class="flex items-center justify-between gap-4">
+          O que significa NIF não encontrado?
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </span>
+      </summary>
+      <p class="mt-3 text-sm leading-relaxed text-base-content/70">
+        Significa que a fonte oficial confirmou que o NIF não existe, normalmente por erro de digitação
+        ou porque o contribuinte ainda não está registado. Confirme o número antes de assumir que não existe.
+        Se o serviço estiver indisponível, a mensagem é diferente: nesse caso repita a consulta mais tarde.
+      </p>
+    </details>
+    <details class="group rounded-xl border border-base-300 bg-base-100 px-5 py-4">
+      <summary class="cursor-pointer list-none font-semibold">
+        <span class="flex items-center justify-between gap-4">
+          Posso usar a consulta de NIF no meu sistema?
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </span>
+      </summary>
+      <p class="mt-3 text-sm leading-relaxed text-base-content/70">
+        Sim. A API JSON permite integrar a validação em ERPs, CRMs e plataformas:
+        <code class="font-mono text-xs">GET /api/nif/{nif}/</code> devolve os dados do contribuinte e códigos
+        de erro claros (422 formato inválido, 404 NIF inexistente, 503 fonte indisponível).
+      </p>
+    </details>
+  </div>
+</section>
+
+<section class="mx-auto max-w-6xl px-5 pb-16">
+  <div class="rounded-2xl border border-primary/20 bg-primary/5 px-6 py-10 text-center sm:px-10">
+    <h2 class="font-display text-2xl font-bold">Precisa de integrar ou de saber mais?</h2>
+    <p class="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-base-content/65">
+      O manual explica passo a passo a interface, a API, os campos devolvidos, os erros e as boas práticas de integração.
+    </p>
+    <div class="mt-6 flex flex-wrap justify-center gap-3">
+      <a href="{% url 'nif:documentacao' %}" class="btn btn-primary">Abrir documentação</a>
+      <a href="https://github.com/mulembadigital/consultar-nif" rel="noopener" class="btn btn-outline">Código-fonte</a>
     </div>
-    {% endif %}
   </div>
 </section>
 {% endblock %}

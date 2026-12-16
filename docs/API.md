@@ -120,6 +120,17 @@ async function consultarNif(nif) {
 }
 ```
 
+## `GET /documentacao/`
+
+Manual de instruções público (HTML) com a referência completa da interface, da
+API, dos erros e das boas práticas de integração.
+
+## `GET /robots.txt` · `GET /sitemap.xml` · `GET /llms.txt`
+
+Ficheiros de descoberta para motores de busca e motores de resposta (SEO/AEO).
+O `robots.txt` permite explicitamente `GPTBot`, `ChatGPT-User`, `PerplexityBot`,
+`ClaudeBot`, `anthropic-ai`, `Google-Extended` e `Bingbot`.
+
 ## `GET /healthz/`
 
 Health check de infraestrutura. Devolve `200` com `{"ok": true}`.

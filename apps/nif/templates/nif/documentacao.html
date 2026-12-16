@@ -1,0 +1,388 @@
+{% extends "base.html" %}
+
+{% block structured_data %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Documentação e manual de instruções do Consultar NIF",
+  "description": "Manual completo: interface web, API JSON, campos, códigos de erro, cache, integração, privacidade e perguntas frequentes.",
+  "inLanguage": "pt-AO",
+  "datePublished": "2026-12-16",
+  "dateModified": "{{ atualizado_em|date:'Y-m-d' }}",
+  "author": {"@type": "Organization", "name": "Mulemba Digital", "url": "https://mulemba.digital"},
+  "publisher": {"@type": "Organization", "name": "Mulemba Digital", "url": "https://mulemba.digital"},
+  "mainEntityOfPage": "{{ request.scheme }}://{{ request.get_host }}{% url 'nif:documentacao' %}"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {"@type": "ListItem", "position": 1, "name": "Consulta de NIF", "item": "{{ request.scheme }}://{{ request.get_host }}{% url 'nif:consulta' %}"},
+    {"@type": "ListItem", "position": 2, "name": "Documentação", "item": "{{ request.scheme }}://{{ request.get_host }}{% url 'nif:documentacao' %}"}
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Qual é a diferença entre 404 e 503 na consulta de NIF?",
+      "acceptedAnswer": {"@type": "Answer", "text": "404 NIF_NOT_FOUND significa que a fonte oficial confirmou que o NIF não existe. 503 SOURCE_UNAVAILABLE significa que não foi possível confirmar agora porque as fontes estão indisponíveis: deve repetir a consulta mais tarde e nunca tratar o NIF como inexistente."}
+    },
+    {
+      "@type": "Question",
+      "name": "Quanto tempo os resultados de NIF ficam em cache?",
+      "acceptedAnswer": {"@type": "Answer", "text": "Resultados encontrados ficam em cache 24 horas por omissão. NIF inexistentes ficam 5 minutos. Falhas de fonte não são guardadas em cache. Os tempos são configuráveis por variáveis de ambiente."}
+    },
+    {
+      "@type": "Question",
+      "name": "A API de consulta de NIF precisa de chave de autenticação?",
+      "acceptedAnswer": {"@type": "Answer", "text": "Por omissão o endpoint GET /api/nif/{nif}/ é aberto. Se o operador definir a variável NIF_API_KEY, passa a ser obrigatório enviar X-API-Key ou Authorization: Bearer com a chave; caso contrário devolve 401."}
+    },
+    {
+      "@type": "Question",
+      "name": "Que NIF podem ser consultados?",
+      "acceptedAnswer": {"@type": "Answer", "text": "Qualquer NIF angolano válido com 9 a 15 caracteres alfanuméricos: números de empresa (habitualmente começam por 5) e números de pessoa singular ou de Bilhete de Identidade (por exemplo, 006887386BE049). Espaços e minúsculas são normalizados automaticamente."}
+    },
+    {
+      "@type": "Question",
+      "name": "Os dados devolvidos são oficiais?",
+      "acceptedAnswer": {"@type": "Answer", "text": "Os dados são obtidos do Portal do Contribuinte da Administração Geral Tributária (AGT) e devolvidos tal como a fonte os fornece, sem invenção de valores. O serviço não garante exatidão absoluta e não substitui a certidão oficial."}
+    },
+    {
+      "@type": "Question",
+      "name": "Posso alojar esta aplicação no meu servidor?",
+      "acceptedAnswer": {"@type": "Answer", "text": "Sim. O código-fonte é público (MIT) em github.com/mulembadigital/consultar-nif e inclui Dockerfile, documentação de desenvolvimento e de deploy. Pode correr com uv localmente ou em Docker/Coolify."}
+    },
+    {
+      "@type": "Question",
+      "name": "Com que tecnologia foi feito o Consultar NIF?",
+      "acceptedAnswer": {"@type": "Answer", "text": "Django 6 em Python 3.12, HTMX 2, Alpine.js, Tailwind CSS com DaisyUI, django-cotton e BeautifulSoup. Em produção usa gunicorn e whitenoise num contentor Docker."}
+    }
+  ]
+}
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="border-b border-base-300/70 bg-base-100">
+  <div class="mx-auto max-w-6xl px-5 py-10 sm:py-14">
+    <nav aria-label="Trilho de navegação" class="text-xs text-base-content/50">
+      <a href="{% url 'nif:consulta' %}" class="hover:text-primary">Consulta de NIF</a>
+      <span aria-hidden="true">›</span>
+      <span aria-current="page">Documentação</span>
+    </nav>
+    <h1 class="mt-3 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Documentação</h1>
+    <p class="mt-3 max-w-2xl text-base leading-relaxed text-base-content/65">
+      Manual de instruções do <strong>Consultar NIF</strong>: como consultar um NIF na interface,
+      usar a API JSON, interpretar os erros, integrar no seu sistema e tratar os dados com responsabilidade.
+    </p>
+    <p class="mt-3 text-xs text-base-content/45">Última atualização: {{ atualizado_em|date:"d/m/Y" }}</p>
+  </div>
+</div>
+
+<div class="mx-auto grid max-w-6xl gap-10 px-5 py-12 lg:grid-cols-[240px_1fr]">
+  <aside class="hidden lg:block">
+    <nav aria-label="Índice da documentação" class="sticky top-24 space-y-1 text-sm">
+      <p class="mb-2 text-xs font-bold uppercase tracking-widest text-base-content/40">Neste manual</p>
+      <a href="#visao-geral" class="block rounded-lg px-3 py-1.5 text-base-content/70 transition hover:bg-base-200 hover:text-base-content">1. Visão geral</a>
+      <a href="#interface" class="block rounded-lg px-3 py-1.5 text-base-content/70 transition hover:bg-base-200 hover:text-base-content">2. Interface web</a>
+      <a href="#api" class="block rounded-lg px-3 py-1.5 text-base-content/70 transition hover:bg-base-200 hover:text-base-content">3. API JSON</a>
+      <a href="#campos" class="block rounded-lg px-3 py-1.5 text-base-content/70 transition hover:bg-base-200 hover:text-base-content">4. Campos da resposta</a>
+      <a href="#erros" class="block rounded-lg px-3 py-1.5 text-base-content/70 transition hover:bg-base-200 hover:text-base-content">5. Códigos de erro</a>
+      <a href="#cache-limites" class="block rounded-lg px-3 py-1.5 text-base-content/70 transition hover:bg-base-200 hover:text-base-content">6. Cache e limites</a>
+      <a href="#integracao" class="block rounded-lg px-3 py-1.5 text-base-content/70 transition hover:bg-base-200 hover:text-base-content">7. Integração</a>
+      <a href="#faq" class="block rounded-lg px-3 py-1.5 text-base-content/70 transition hover:bg-base-200 hover:text-base-content">8. Perguntas frequentes</a>
+      <a href="#privacidade" class="block rounded-lg px-3 py-1.5 text-base-content/70 transition hover:bg-base-200 hover:text-base-content">9. Privacidade</a>
+      <a href="#ajuda" class="block rounded-lg px-3 py-1.5 text-base-content/70 transition hover:bg-base-200 hover:text-base-content">10. Ajuda</a>
+    </nav>
+  </aside>
+
+  <article class="min-w-0 space-y-12">
+
+    <section id="visao-geral" class="scroll-mt-24">
+      <h2 class="font-display text-2xl font-bold">1. Visão geral</h2>
+      <p class="mt-3 leading-relaxed text-base-content/70">
+        <strong>O Consultar NIF valida um Número de Identificação Fiscal (NIF) de Angola</strong> e devolve
+        os dados do contribuinte registados no Portal do Contribuinte da Administração Geral Tributária
+        (AGT): nome ou denominação, tipo (empresa ou pessoa singular), estado, regime de IVA, residência
+        fiscal e situação de inadimplência.
+      </p>
+      <p class="mt-3 leading-relaxed text-base-content/70">
+        Existem duas formas de usar o serviço: a <a href="#interface" class="link link-primary">interface web</a>
+        (consulta manual, sem instalação) e a <a href="#api" class="link link-primary">API JSON</a>
+        (integração automática em ERPs, CRMs, portais de onboarding e sistemas de faturação).
+      </p>
+      <div class="mt-5 grid gap-3 sm:grid-cols-3">
+        <div class="rounded-xl border border-base-300 bg-base-100 p-4">
+          <p class="text-xs font-semibold uppercase tracking-wider text-base-content/45">Formato do NIF</p>
+          <p class="mt-1 font-mono text-sm">9–15 caracteres alfanuméricos</p>
+        </div>
+        <div class="rounded-xl border border-base-300 bg-base-100 p-4">
+          <p class="text-xs font-semibold uppercase tracking-wider text-base-content/45">Custo</p>
+          <p class="mt-1 text-sm">Gratuito</p>
+        </div>
+        <div class="rounded-xl border border-base-300 bg-base-100 p-4">
+          <p class="text-xs font-semibold uppercase tracking-wider text-base-content/45">Fonte</p>
+          <p class="mt-1 text-sm">Portal do Contribuinte · AGT/Minfin</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="interface" class="scroll-mt-24">
+      <h2 class="font-display text-2xl font-bold">2. Usar a interface web</h2>
+      <ol class="mt-4 space-y-3 text-[15px] leading-relaxed text-base-content/70">
+        <li class="flex gap-3">
+          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">1</span>
+          <span>Abra a <a href="{% url 'nif:consulta' %}" class="link link-primary">página de consulta</a>.</span>
+        </li>
+        <li class="flex gap-3">
+          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">2</span>
+          <span>Escreva o NIF no campo <em>Número de Identificação Fiscal</em>. Pode colar com espaços ou pontos: o sistema limpa os separadores.</span>
+        </li>
+        <li class="flex gap-3">
+          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">3</span>
+          <span>Clique em <strong>Consultar</strong>. O resultado aparece abaixo do formulário, sem recarregar a página.</span>
+        </li>
+        <li class="flex gap-3">
+          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">4</span>
+          <span>Leia o cartão: NIF, nome, tipo de contribuinte, estado, regime de IVA, residência fiscal e inadimplente.</span>
+        </li>
+      </ol>
+      <div class="mt-5 rounded-xl border border-info/25 bg-info/5 p-4 text-sm leading-relaxed text-base-content/70">
+        <strong>Dica:</strong> o resultado indica se a resposta veio da cache. Repetir a mesma consulta é
+        instantâneo e não sobrecarrega a fonte oficial.
+      </div>
+    </section>
+
+    <section id="api" class="scroll-mt-24">
+      <h2 class="font-display text-2xl font-bold">3. Consultar pela API JSON</h2>
+      <p class="mt-3 leading-relaxed text-base-content/70">
+        Endpoint: <code class="rounded bg-base-200 px-1.5 py-0.5 font-mono text-sm">GET /api/nif/&lt;nif&gt;/</code>
+        na base <code class="rounded bg-base-200 px-1.5 py-0.5 font-mono text-sm">{{ request.scheme }}://{{ request.get_host }}</code>.
+      </p>
+
+      <h3 class="mt-6 font-display text-lg font-bold">Autenticação</h3>
+      <p class="mt-2 leading-relaxed text-base-content/70">
+        O endpoint é aberto por omissão. Se o operador definir <code class="font-mono text-sm">NIF_API_KEY</code>,
+        é obrigatório enviar a chave num destes formatos:
+      </p>
+      <pre class="mt-3 overflow-x-auto rounded-xl bg-[#0d1726] p-4 font-mono text-[12.5px] leading-relaxed text-[#dbe7f3]">X-API-Key: A_SUA_CHAVE
+Authorization: Bearer A_SUA_CHAVE</pre>
+
+      <h3 class="mt-6 font-display text-lg font-bold">Exemplos</h3>
+      <div class="mt-3 space-y-3" x-data="{ ex: 'curl' }">
+        <div class="flex gap-1 text-xs font-semibold">
+          <button type="button" class="rounded-md px-3 py-1.5" :class="ex==='curl' ? 'bg-base-300 text-base-content' : 'text-base-content/50'" @click="ex='curl'">cURL</button>
+          <button type="button" class="rounded-md px-3 py-1.5" :class="ex==='py' ? 'bg-base-300 text-base-content' : 'text-base-content/50'" @click="ex='py'">Python</button>
+          <button type="button" class="rounded-md px-3 py-1.5" :class="ex==='js' ? 'bg-base-300 text-base-content' : 'text-base-content/50'" @click="ex='js'">JavaScript</button>
+        </div>
+        <pre x-show="ex==='curl'" class="overflow-x-auto rounded-xl bg-[#0d1726] p-4 font-mono text-[12.5px] leading-relaxed text-[#dbe7f3]">curl -s "{{ request.scheme }}://{{ request.get_host }}{% url 'nif:api_nif' '5000088927' %}" \
+  -H "Accept: application/json"</pre>
+        <pre x-show="ex==='py'" x-cloak class="overflow-x-auto rounded-xl bg-[#0d1726] p-4 font-mono text-[12.5px] leading-relaxed text-[#dbe7f3]">import requests
+
+resposta = requests.get(
+    "{{ request.scheme }}://{{ request.get_host }}{% url 'nif:api_nif' '5000088927' %}",
+    headers={"X-API-Key": "A_SUA_CHAVE"},  # opcional
+    timeout=30,
+)
+if resposta.status_code == 404:
+    raise ValueError("NIF não existe")
+if resposta.status_code == 503:
+    raise RuntimeError("Fonte indisponível, tentar mais tarde")
+resposta.raise_for_status()
+dados = resposta.json()["data"]</pre>
+        <pre x-show="ex==='js'" x-cloak class="overflow-x-auto rounded-xl bg-[#0d1726] p-4 font-mono text-[12.5px] leading-relaxed text-[#dbe7f3]">const resposta = await fetch(
+  "{{ request.scheme }}://{{ request.get_host }}{% url 'nif:api_nif' '5000088927' %}",
+  { headers: { Accept: "application/json" } }
+);
+const corpo = await resposta.json();
+if (!corpo.success) throw new Error(`${corpo.error}: ${corpo.message}`);
+const contribuinte = corpo.data;</pre>
+      </div>
+    </section>
+
+    <section id="campos" class="scroll-mt-24">
+      <h2 class="font-display text-2xl font-bold">4. Campos da resposta</h2>
+      <div class="mt-4 overflow-x-auto rounded-xl border border-base-300">
+        <table class="table bg-base-100">
+          <thead class="bg-base-200/60 text-xs uppercase tracking-wider text-base-content/55">
+            <tr><th>Campo</th><th>Tipo</th><th>Descrição</th></tr>
+          </thead>
+          <tbody class="text-sm">
+            <tr><td class="font-mono">success</td><td>boolean</td><td><code>true</code> quando há resultado.</td></tr>
+            <tr><td class="font-mono">data.nif</td><td>string</td><td>NIF normalizado (maiúsculas, sem separadores).</td></tr>
+            <tr><td class="font-mono">data.nome</td><td>string</td><td>Nome ou denominação social registados.</td></tr>
+            <tr><td class="font-mono">data.tipo</td><td>string</td><td>Tipo devolvido pela fonte (ex.: <code>COLECTIVO - Empresa</code>, <code>SINGULAR</code>).</td></tr>
+            <tr><td class="font-mono">data.is_empresa</td><td>boolean|null</td><td><code>true</code> empresa, <code>false</code> singular, <code>null</code> indeterminado.</td></tr>
+            <tr><td class="font-mono">data.estado</td><td>string</td><td>Estado do contribuinte (ex.: <code>Activo</code>).</td></tr>
+            <tr><td class="font-mono">data.regime_iva</td><td>string</td><td>Regime de IVA indicado pela fonte.</td></tr>
+            <tr><td class="font-mono">data.residencia_fiscal</td><td>string</td><td>Ex.: <code>Residente Fiscal</code>.</td></tr>
+            <tr><td class="font-mono">data.inadimplente</td><td>string</td><td><code>Sim</code>/<code>Não</code> quando disponível.</td></tr>
+            <tr><td class="font-mono">data.provider</td><td>string</td><td>Fonte que respondeu (ex.: <code>portal_contribuinte</code>).</td></tr>
+            <tr><td class="font-mono">data.extra</td><td>object</td><td>Reservado para campos adicionais de novos provedores.</td></tr>
+            <tr><td class="font-mono">cached</td><td>boolean</td><td><code>true</code> se a resposta veio da cache local.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="mt-3 text-sm text-base-content/55">
+        Campos vazios significam que a fonte oficial não forneceu o valor: o serviço nunca inventa dados.
+      </p>
+    </section>
+
+    <section id="erros" class="scroll-mt-24">
+      <h2 class="font-display text-2xl font-bold">5. Códigos de erro</h2>
+      <p class="mt-3 leading-relaxed text-base-content/70">
+        Distinguir <strong>inexistente</strong> de <strong>indisponível</strong> é essencial: um <code class="font-mono text-sm">503</code>
+        nunca deve ser tratado como NIF inexistente.
+      </p>
+      <div class="mt-4 overflow-x-auto rounded-xl border border-base-300">
+        <table class="table bg-base-100">
+          <thead class="bg-base-200/60 text-xs uppercase tracking-wider text-base-content/55">
+            <tr><th>HTTP</th><th>Código</th><th>Significado</th><th>O que fazer</th></tr>
+          </thead>
+          <tbody class="text-sm">
+            <tr><td class="font-mono">200</td><td>—</td><td>Consulta bem-sucedida.</td><td>Usar os dados.</td></tr>
+            <tr><td class="font-mono">401</td><td>UNAUTHORIZED</td><td>API key em falta ou inválida (só se <code>NIF_API_KEY</code> estiver definida).</td><td>Enviar <code>X-API-Key</code> ou <code>Authorization: Bearer</code>.</td></tr>
+            <tr><td class="font-mono">404</td><td>NIF_NOT_FOUND</td><td>A fonte confirmou que o NIF não existe.</td><td>Confirmar o número com o cliente; não emitir documento com esse NIF.</td></tr>
+            <tr><td class="font-mono">422</td><td>INVALID_NIF</td><td>Formato inválido (fora de 9–15 caracteres alfanuméricos).</td><td>Corrigir antes de repetir.</td></tr>
+            <tr><td class="font-mono">503</td><td>SOURCE_UNAVAILABLE</td><td>Não foi possível confirmar agora (fontes indisponíveis).</td><td>Repetir mais tarde com backoff; não assumir inexistência.</td></tr>
+            <tr><td class="font-mono">429</td><td>RATE_LIMITED</td><td>Limite de pedidos atingido (quando aplicável).</td><td>Aguardar e reduzir a frequência.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="cache-limites" class="scroll-mt-24">
+      <h2 class="font-display text-2xl font-bold">6. Cache e limites</h2>
+      <ul class="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-base-content/70">
+        <li>Resultados encontrados: <strong>24 horas</strong> de cache (configurável).</li>
+        <li>NIF inexistentes: <strong>5 minutos</strong> (configurável).</li>
+        <li>Falhas da fonte <strong>não</strong> são guardadas em cache.</li>
+        <li>Recomendação: não repita mais de 10 pedidos por minuto para o mesmo NIF.</li>
+        <li>Guarde os resultados do seu lado para reduzir chamadas repetidas.</li>
+      </ul>
+    </section>
+
+    <section id="integracao" class="scroll-mt-24">
+      <h2 class="font-display text-2xl font-bold">7. Integrar no seu sistema</h2>
+      <ol class="mt-4 space-y-3 text-[15px] leading-relaxed text-base-content/70">
+        <li class="flex gap-3">
+          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">1</span>
+          <span><strong>Defina o ponto de integração:</strong> registo de cliente, criação de conta, emissão de fatura ou contrato.</span>
+        </li>
+        <li class="flex gap-3">
+          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">2</span>
+          <span><strong>Chame o endpoint</strong> com o NIF normalizado (sem espaços) e um timeout de 30 segundos.</span>
+        </li>
+        <li class="flex gap-3">
+          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">3</span>
+          <span><strong>Trate cada caso:</strong> 200 usa os dados; 404 bloqueia ou pede correção; 422 valida o formato; 503 repete com backoff e permite fluxo manual.</span>
+        </li>
+        <li class="flex gap-3">
+          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">4</span>
+          <span><strong>Guarde a evidência:</strong> NIF, nome devolvido, data/hora e código de resposta, para auditoria e prevenção de fraude.</span>
+        </li>
+        <li class="flex gap-3">
+          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">5</span>
+          <span><strong>Proteja os dados:</strong> HTTPS obrigatório, chave em variável de ambiente e acesso restrito aos registos.</span>
+        </li>
+      </ol>
+      <div class="mt-5 rounded-xl border border-warning/30 bg-warning/5 p-4 text-sm leading-relaxed text-base-content/70">
+        <strong>Não faça:</strong> recolha massiva, criação de bases de dados paralelas, marketing, scraping
+        automatizado ou revenda dos dados. O uso indevido pode levar à suspensão do acesso.
+      </div>
+    </section>
+
+    <section id="faq" class="scroll-mt-24">
+      <h2 class="font-display text-2xl font-bold">8. Perguntas frequentes</h2>
+      <div class="mt-4 space-y-3">
+        <details class="group rounded-xl border border-base-300 bg-base-100 px-5 py-4" open>
+          <summary class="cursor-pointer list-none font-semibold">
+            <span class="flex items-center justify-between gap-4">Qual é a diferença entre 404 e 503?
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </span>
+          </summary>
+          <p class="mt-3 text-sm leading-relaxed text-base-content/70">404 NIF_NOT_FOUND significa que a fonte oficial confirmou que o NIF não existe. 503 SOURCE_UNAVAILABLE significa que não foi possível confirmar agora porque as fontes estão indisponíveis: deve repetir a consulta mais tarde e nunca tratar o NIF como inexistente.</p>
+        </details>
+        <details class="group rounded-xl border border-base-300 bg-base-100 px-5 py-4">
+          <summary class="cursor-pointer list-none font-semibold">
+            <span class="flex items-center justify-between gap-4">Quanto tempo os resultados de NIF ficam em cache?
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </span>
+          </summary>
+          <p class="mt-3 text-sm leading-relaxed text-base-content/70">Resultados encontrados ficam em cache 24 horas por omissão. NIF inexistentes ficam 5 minutos. Falhas de fonte não são guardadas em cache. Os tempos são configuráveis por variáveis de ambiente.</p>
+        </details>
+        <details class="group rounded-xl border border-base-300 bg-base-100 px-5 py-4">
+          <summary class="cursor-pointer list-none font-semibold">
+            <span class="flex items-center justify-between gap-4">A API de consulta de NIF precisa de chave de autenticação?
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </span>
+          </summary>
+          <p class="mt-3 text-sm leading-relaxed text-base-content/70">Por omissão o endpoint GET /api/nif/{nif}/ é aberto. Se o operador definir a variável NIF_API_KEY, passa a ser obrigatório enviar X-API-Key ou Authorization: Bearer com a chave; caso contrário devolve 401.</p>
+        </details>
+        <details class="group rounded-xl border border-base-300 bg-base-100 px-5 py-4">
+          <summary class="cursor-pointer list-none font-semibold">
+            <span class="flex items-center justify-between gap-4">Que NIF podem ser consultados?
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </span>
+          </summary>
+          <p class="mt-3 text-sm leading-relaxed text-base-content/70">Qualquer NIF angolano válido com 9 a 15 caracteres alfanuméricos: números de empresa (habitualmente começam por 5) e números de pessoa singular ou de Bilhete de Identidade (por exemplo, 006887386BE049). Espaços e minúsculas são normalizados automaticamente.</p>
+        </details>
+        <details class="group rounded-xl border border-base-300 bg-base-100 px-5 py-4">
+          <summary class="cursor-pointer list-none font-semibold">
+            <span class="flex items-center justify-between gap-4">Os dados devolvidos são oficiais?
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </span>
+          </summary>
+          <p class="mt-3 text-sm leading-relaxed text-base-content/70">Os dados são obtidos do Portal do Contribuinte da Administração Geral Tributária (AGT) e devolvidos tal como a fonte os fornece, sem invenção de valores. O serviço não garante exatidão absoluta e não substitui a certidão oficial.</p>
+        </details>
+        <details class="group rounded-xl border border-base-300 bg-base-100 px-5 py-4">
+          <summary class="cursor-pointer list-none font-semibold">
+            <span class="flex items-center justify-between gap-4">Posso alojar esta aplicação no meu servidor?
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </span>
+          </summary>
+          <p class="mt-3 text-sm leading-relaxed text-base-content/70">Sim. O código-fonte é público (MIT) em github.com/mulembadigital/consultar-nif e inclui Dockerfile, documentação de desenvolvimento e de deploy. Pode correr com uv localmente ou em Docker/Coolify.</p>
+        </details>
+        <details class="group rounded-xl border border-base-300 bg-base-100 px-5 py-4">
+          <summary class="cursor-pointer list-none font-semibold">
+            <span class="flex items-center justify-between gap-4">Com que tecnologia foi feito o Consultar NIF?
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </span>
+          </summary>
+          <p class="mt-3 text-sm leading-relaxed text-base-content/70">Django 6 em Python 3.12, HTMX 2, Alpine.js, Tailwind CSS com DaisyUI, django-cotton e BeautifulSoup. Em produção usa gunicorn e whitenoise num contentor Docker.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="privacidade" class="scroll-mt-24">
+      <h2 class="font-display text-2xl font-bold">9. Privacidade e uso responsável</h2>
+      <ul class="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-base-content/70">
+        <li>As consultas ficam registadas internamente (NIF, resultado, data/hora) para auditoria e histórico administrativo.</li>
+        <li>Os dados fiscais são dados pessoais: use-os apenas com base legal e para as finalidades do seu processo comercial.</li>
+        <li>Não guarde mais dados do que precisa nem por mais tempo do que a lei permite.</li>
+        <li>O serviço não se destina a investigação de pessoas, marketing ou criação de bases de dados de contribuintes.</li>
+      </ul>
+    </section>
+
+    <section id="ajuda" class="scroll-mt-24">
+      <h2 class="font-display text-2xl font-bold">10. Ajuda</h2>
+      <div class="mt-3 rounded-2xl border border-base-300 bg-base-100 p-6 text-sm leading-relaxed text-base-content/70">
+        <p><strong>Problemas técnicos ou erro nos dados?</strong></p>
+        <ul class="mt-2 list-disc space-y-1 pl-5">
+          <li>Abra um pedido no <a class="link link-primary" href="https://github.com/mulembadigital/consultar-nif/issues" rel="noopener">repositório GitHub</a>.</li>
+          <li>Email: <a class="link link-primary" href="mailto:geral@mulemba.digital">geral@mulemba.digital</a>.</li>
+          <li>Código-fonte e guias de instalação: <a class="link link-primary" href="https://github.com/mulembadigital/consultar-nif" rel="noopener">github.com/mulembadigital/consultar-nif</a>.</li>
+        </ul>
+      </div>
+    </section>
+  </article>
+</div>
+{% endblock %}

@@ -48,6 +48,24 @@ class ConsultaViewTests(TestCase):
         self.assertContains(resposta, 'hx-post="/"')
         self.assertContains(resposta, "/api/nif/5000088927/")
 
+    def test_pagina_publica_sem_exemplos_nem_historico(self):
+        resposta = self.client.get(reverse("nif:consulta"))
+        self.assertNotContains(resposta, "Experimentar")
+        self.assertNotContains(resposta, "Consultas recentes")
+
+    def test_pagina_publica_tem_seo_e_dados_estruturados(self):
+        resposta = self.client.get(reverse("nif:consulta"))
+        self.assertContains(resposta, '<meta name="description"')
+        self.assertContains(resposta, 'rel="canonical"')
+        self.assertContains(resposta, 'property="og:title"')
+        self.assertContains(resposta, '"@type": "WebApplication"')
+        self.assertContains(resposta, '"@type": "FAQPage"')
+        self.assertContains(resposta, 'lang="pt"')
+
+    def test_pagina_publica_ligacao_documentacao(self):
+        resposta = self.client.get(reverse("nif:consulta"))
+        self.assertContains(resposta, reverse("nif:documentacao"))
+
     @patch("apps.nif.services.get_provider")
     def test_post_htmx_devolve_parcial_com_resultado(self, mock_get_provider):
         mock_get_provider.return_value = FakeProvider(resultado=RESULTADO)
@@ -92,8 +110,45 @@ class ConsultaViewTests(TestCase):
             resposta = self.client.post(reverse("nif:consulta"), data={"nif": "5000088927"})
         self.assertEqual(resposta.status_code, 200)
         self.assertContains(resposta, "ANGOHOST - PRESTAÇÃO DE SERVIÇOS, LDA")
-        self.assertContains(resposta, "Consultas recentes")
+        self.assertContains(resposta, "Perguntas frequentes")
         self.assertContains(resposta, "5000088927")
+
+
+class DocumentacaoTests(TestCase):
+    def test_pagina_documentacao(self):
+        resposta = self.client.get(reverse("nif:documentacao"))
+        self.assertEqual(resposta.status_code, 200)
+        self.assertContains(resposta, "Documentação")
+        self.assertContains(resposta, "Manual de instruções")
+        self.assertContains(resposta, "GET /api/nif/")
+        self.assertContains(resposta, '"@type": "TechArticle"')
+        self.assertContains(resposta, '"@type": "FAQPage"')
+
+    def test_robots_txt(self):
+        resposta = self.client.get(reverse("nif:robots"))
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(resposta["Content-Type"], "text/plain; charset=utf-8")
+        conteudo = resposta.content.decode()
+        self.assertIn("User-agent: *", conteudo)
+        self.assertIn("User-agent: GPTBot", conteudo)
+        self.assertIn("Sitemap:", conteudo)
+        self.assertIn("/sitemap.xml", conteudo)
+
+    def test_sitemap_xml(self):
+        resposta = self.client.get(reverse("nif:sitemap"))
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(resposta["Content-Type"], "application/xml; charset=utf-8")
+        conteudo = resposta.content.decode()
+        self.assertIn("<urlset", conteudo)
+        self.assertIn(reverse("nif:consulta"), conteudo)
+        self.assertIn(reverse("nif:documentacao"), conteudo)
+
+    def test_llms_txt(self):
+        resposta = self.client.get(reverse("nif:llms"))
+        self.assertEqual(resposta.status_code, 200)
+        conteudo = resposta.content.decode()
+        self.assertIn("# Consultar NIF", conteudo)
+        self.assertIn("## API", conteudo)
 
 
 class HealthzTests(TestCase):

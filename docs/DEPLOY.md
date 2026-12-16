@@ -44,6 +44,7 @@ curl -s http://127.0.0.1:8000/api/nif/5000088927/
 - **Health check:** `GET /healthz/` (porta 8000, HTTP; imagem inclui `curl`)
 - **Domínio principal:** <https://dev-consultar-nif.mulemba.digital> (DNS no
   Cloudflare, proxy ativo, HTTPS válido)
+- **Documentação pública:** <https://dev-consultar-nif.mulemba.digital/documentacao/>
 - **Domínio alternativo:** <https://consultar-nif.2.25.21.126.sslip.io> (HTTPS
   Let's Encrypt emitido pelo Traefik)
 - **Volume:** não configurado; o `db.sqlite3` em `/app/data` é recriado a cada

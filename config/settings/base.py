@@ -108,7 +108,6 @@ NIF_PORTAL_TLS_VERIFY = env.bool("NIF_PORTAL_TLS_VERIFY", default=True)
 # Opcional: protege o endpoint JSON com X-API-Key / Authorization: Bearer.
 # Vazio = endpoint aberto.
 NIF_API_KEY = env("NIF_API_KEY", default="")
-NIF_RECENTES_LIMITE = env.int("NIF_RECENTES_LIMITE", default=8)
 
 LOGGING = {
     "version": 1,
