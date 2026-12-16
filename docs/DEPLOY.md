@@ -33,17 +33,27 @@ curl -s http://127.0.0.1:8000/healthz/          # {"ok": true}
 curl -s http://127.0.0.1:8000/api/nif/5000088927/
 ```
 
-## Coolify (ambiente Mulemba)
+## Coolify (ambiente Mulemba) — estado actual
 
-- **Projecto:** `Consultar NIF`
-- **Aplicação:** `consultar-nif`
+- **Projecto:** `Consultar NIF` (`00odqxuenmowrojvimdvodhr`)
+- **Aplicação:** `consultar-nif` (`qknuspuy2ybqpqxwv0ohv57e`)
 - **Repositório:** `https://github.com/mulembadigital/consultar-nif` (público)
 - **Branch:** `main`
 - **Build pack:** Dockerfile (`/Dockerfile`, base `/`)
 - **Porta:** `8000`
-- **Health check:** `GET /healthz/` (porta 8000, HTTP)
-- **Domínio:** `https://consultar-nif.mulemba.digital`
-- **Volume:** `/app/data` (opcional, para persistir `db.sqlite3` entre deploys)
+- **Health check:** `GET /healthz/` (porta 8000, HTTP; imagem inclui `curl`)
+- **URL pública actual:** <https://consultar-nif.2.25.21.126.sslip.io> (HTTPS
+  Let's Encrypt emitido pelo Traefik; `http` devolve `302` para `https`)
+- **Domínio personalizado:** `https://consultar-nif.mulemba.digital` — falta
+  criar o registo DNS (`A`/`CNAME` para o servidor Coolify); depois adicionar o
+  domínio à aplicação no Coolify e voltar a fazer deploy.
+- **Volume:** não configurado; o `db.sqlite3` em `/app/data` é recriado a cada
+  redeploy (o histórico de consultas reinicia). Configurar um volume em
+  `/app/data` se for preciso persistir o histórico.
+- **Variáveis aplicadas:** `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`,
+  `DJANGO_CSRF_TRUSTED_ORIGINS`, `DATABASE_URL=sqlite:////app/data/db.sqlite3`,
+  `NIF_PROVIDER=portal`, `NIF_PORTAL_TLS_VERIFY=false`, `NIF_LOG_LEVEL=INFO`,
+  `WEB_CONCURRENCY=2`.
 
 ### Criar via API do Coolify
 
@@ -83,8 +93,13 @@ curl -X POST "$COOLIFY/api/v1/deploy" \
 
 ### DNS e TLS
 
-- Criar um registo `A` para `consultar-nif.mulemba.digital` apontando para o IP
-  do servidor (ou `CNAME` para `mulemba.digital`).
+- **Actual:** o domínio `consultar-nif.2.25.21.126.sslip.io` resolve
+  automaticamente para o IP do servidor (sslip.io), pelo que o Let's Encrypt
+  emitiu certificado sem alterações de DNS.
+- **Para usar `consultar-nif.mulemba.digital`:** criar um registo `A` (ou
+  `CNAME`) no provedor DNS de `mulemba.digital` (Cloudflare) apontando para o
+  IP do servidor. Sem registo DNS o domínio não resolve e o certificado não é
+  emitido.
 - Com Cloudflare: começar em **DNS only** até o Let's Encrypt do Coolify ser
   emitido; depois ativar o proxy com SSL **Full (strict)**.
 - O certificado é emitido/renovado automaticamente pelo Traefik do Coolify.

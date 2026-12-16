@@ -1,6 +1,6 @@
 # Referência da API
 
-Base URL local: `http://127.0.0.1:8000`
+Produção: `https://consultar-nif.2.25.21.126.sslip.io` · Local: `http://127.0.0.1:8000`
 
 ## `GET /api/nif/<nif>/`
 
