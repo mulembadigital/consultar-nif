@@ -1,0 +1,64 @@
+{% if resultado %}
+<article class="overflow-hidden rounded-2xl border border-success/25 bg-base-100 shadow-lg shadow-primary/5">
+  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-base-300 bg-success/5 px-5 py-4">
+    <div class="flex items-center gap-3">
+      <span class="flex h-10 w-10 items-center justify-center rounded-full bg-success/15 text-success">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+      </span>
+      <div>
+        <p class="font-display text-base font-bold leading-tight text-base-content">{{ resultado.nome|default:"Contribuinte sem nome" }}</p>
+        <p class="mt-0.5 font-mono text-xs text-base-content/55">NIF {{ resultado.nif }}</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      {% if resultado.natureza %}
+      <span class="badge badge-primary badge-soft badge-sm">{{ resultado.natureza }}</span>
+      {% endif %}
+      <span class="badge badge-success badge-sm gap-1">
+        <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
+        {{ resultado.estado|default:"Encontrado" }}
+      </span>
+    </div>
+  </div>
+
+  <dl class="grid gap-3 p-5 sm:grid-cols-2">
+    <c-field label="NIF" value="{{ resultado.nif }}" class="font-mono" />
+    <c-field label="Nome / Denominação" value="{{ resultado.nome }}" />
+    <c-field label="Tipo de contribuinte" value="{{ resultado.tipo }}" />
+    <c-field label="Estado" value="{{ resultado.estado }}" />
+    <c-field label="Regime de IVA" value="{{ resultado.regime_iva }}" />
+    <c-field label="Residência fiscal" value="{{ resultado.residencia_fiscal }}" />
+    <c-field label="Inadimplente" value="{{ resultado.inadimplente }}" class="sm:col-span-2" />
+  </dl>
+
+  <div class="flex flex-wrap items-center justify-between gap-2 border-t border-base-300 bg-base-200/40 px-5 py-3 text-[11px] text-base-content/50">
+    <span>Fonte: <span class="font-mono">{{ resultado.provider|default:"—" }}</span></span>
+    {% if from_cache %}
+    <span class="badge badge-ghost badge-xs">resposta em cache</span>
+    {% else %}
+    <span class="badge badge-ghost badge-xs">consulta em tempo real</span>
+    {% endif %}
+  </div>
+</article>
+
+{% elif erro %}
+<div role="alert"
+     class="flex items-start gap-3 rounded-2xl border px-5 py-4 text-sm {% if erro_tipo == 'nao_encontrado' %}border-warning/40 bg-warning/10 text-warning-content{% else %}border-error/35 bg-error/10 text-error-content{% endif %}">
+  <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full {% if erro_tipo == 'nao_encontrado' %}bg-warning/20 text-warning{% else %}bg-error/20 text-error{% endif %}">
+    {% if erro_tipo == 'nao_encontrado' %}
+    <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M11 8v3"/><path d="M11 14h.01"/></svg>
+    {% else %}
+    <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+    {% endif %}
+  </span>
+  <div>
+    <p class="font-semibold">
+      {% if erro_tipo == 'nao_encontrado' %}NIF não encontrado
+      {% elif erro_tipo == 'indisponivel' %}Fonte temporariamente indisponível
+      {% else %}Não foi possível consultar{% endif %}
+      {% if nif_consultado %}<span class="ml-1 font-mono text-xs opacity-70">{{ nif_consultado }}</span>{% endif %}
+    </p>
+    <p class="mt-1 leading-relaxed opacity-85">{{ erro }}</p>
+  </div>
+</div>
+{% endif %}

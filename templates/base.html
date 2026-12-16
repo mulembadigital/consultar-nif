@@ -1,0 +1,64 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Consultar NIF — Validação fiscal de contribuintes em Angola{% endblock %}</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+  <!-- DaisyUI + Tailwind CSS (runtime local, sem passo de build) -->
+  <link rel="stylesheet" href="{% static 'css/daisyui.css' %}">
+  <link rel="stylesheet" href="{% static 'css/daisyui-themes.css' %}">
+  <script src="{% static 'js/tailwindcss.js' %}"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --font-sans: 'Manrope', ui-sans-serif, system-ui, -apple-system, sans-serif;
+      --font-display: 'Sora', ui-sans-serif, system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+  </style>
+
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+
+  <!-- HTMX 2 + Alpine.js 3 (locais) -->
+  <script src="{% static 'js/htmx.min.js' %}"></script>
+  <script defer src="{% static 'js/alpine.js' %}"></script>
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="min-h-screen bg-base-200 font-sans text-base-content antialiased" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+
+  <header class="sticky top-0 z-40 border-b border-base-300/80 bg-base-100/85 backdrop-blur-md">
+    <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
+      <a href="{% url 'nif:consulta' %}" class="flex items-center gap-2.5">
+        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-content shadow-sm">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </span>
+        <span class="font-display text-lg font-bold tracking-tight">Consultar<span class="text-primary">NIF</span></span>
+      </a>
+      <nav class="flex items-center gap-1 text-sm font-medium text-base-content/70">
+        <a href="#consulta" class="rounded-lg px-3 py-2 transition hover:bg-base-200 hover:text-base-content">Consulta</a>
+        <a href="#api" class="rounded-lg px-3 py-2 transition hover:bg-base-200 hover:text-base-content">API</a>
+        <a href="#recentes" class="hidden rounded-lg px-3 py-2 transition hover:bg-base-200 hover:text-base-content sm:block">Recentes</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="border-t border-base-300/80 bg-base-100">
+    <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-5 py-6 text-xs text-base-content/60 sm:flex-row">
+      <p>Consultar NIF · validação fiscal para Angola</p>
+      <p>Fonte pública: Portal do Contribuinte · AGT / Minfin</p>
+    </div>
+  </footer>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

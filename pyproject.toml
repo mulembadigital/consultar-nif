@@ -1,0 +1,27 @@
+[project]
+name = "consultar-nif"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "beautifulsoup4>=4.15.0",
+    "django>=6.0",
+    "django-cotton>=2.10.0",
+    "django-environ>=0.14.0",
+    "django-htmx>=1.29.0",
+    "gunicorn>=27.0.1",
+    "requests>=2.34.2",
+    "whitenoise>=6.12.0",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.7",
+]
+
+[tool.ruff]
+line-length = 110
+exclude = ["**/migrations/**", ".venv", "staticfiles"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+ignore = ["E501"]

@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}Consultar NIF — {{ nif_consultado|default:"Validação fiscal" }}{% endblock %}
+
+{% block content %}
+<section id="consulta" class="relative overflow-hidden border-b border-base-300/70 bg-base-100">
+  <div class="hero-bg pointer-events-none absolute inset-0"></div>
+  <div class="relative mx-auto max-w-6xl px-5 pb-14 pt-14 sm:pt-20">
+    <div class="mx-auto max-w-3xl text-center">
+      <span class="badge badge-outline border-primary/30 bg-primary/5 px-3 py-3 text-xs font-semibold uppercase tracking-widest text-primary">
+        Validação fiscal · Angola
+      </span>
+      <h1 class="mt-5 font-display text-4xl font-extrabold tracking-tight text-base-content sm:text-5xl">
+        Consultar NIF de contribuinte
+      </h1>
+      <p class="mx-auto mt-4 max-w-xl text-base leading-relaxed text-base-content/65">
+        Valide um Número de Identificação Fiscal e obtenha o nome, tipo de contribuinte,
+        estado, regime de IVA e situação de inadimplência a partir da fonte pública oficial.
+      </p>
+    </div>
+
+    <div class="mx-auto mt-10 max-w-2xl">
+      <form id="nif-form"
+            method="post"
+            action="{% url 'nif:consulta' %}"
+            hx-post="{% url 'nif:consulta' %}"
+            hx-target="#resultado"
+            hx-swap="innerHTML"
+            hx-indicator="#nif-spinner"
+            hx-disabled-elt="#nif-btn"
+            class="rounded-2xl border border-base-300 bg-base-100 p-3 shadow-xl shadow-primary/5"
+            autocomplete="off">
+        {% csrf_token %}
+        <label for="nif-input" class="sr-only">Número de Identificação Fiscal</label>
+        <div class="flex flex-col gap-2 sm:flex-row">
+          <div class="relative flex-1">
+            <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-base-content/35">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="14" x="3" y="5" rx="2"/><path d="M7 15h4"/><path d="M15 15h2"/><path d="M7 11h2"/><path d="M11 11h6"/></svg>
+            </span>
+            <input id="nif-input"
+                   name="nif"
+                   type="text"
+                   value="{{ nif }}"
+                   placeholder="Ex.: 5000088927 ou 006887386BE049"
+                   maxlength="20"
+                   required
+                   autocomplete="off"
+                   autocapitalize="characters"
+                   spellcheck="false"
+                   class="input input-bordered input-lg w-full pl-12 font-mono text-base tracking-wide focus:border-primary focus:outline-none" />
+          </div>
+          <button id="nif-btn" type="submit" class="btn btn-primary btn-lg gap-2 shadow-sm">
+            <span id="nif-spinner" class="loading loading-spinner loading-sm htmx-indicator"></span>
+            <span>Consultar</span>
+          </button>
+        </div>
+      </form>
+
+      {% if exemplos %}
+      <div class="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs text-base-content/55" x-data>
+        <span>Experimentar:</span>
+        {% for ex in exemplos %}
+        <button type="button"
+                class="rounded-full border border-base-300 bg-base-100 px-3 py-1 font-mono text-[11px] text-base-content/70 transition hover:border-primary/50 hover:text-primary"
+                @click="const i=document.getElementById('nif-input'); i.value='{{ ex }}'; i.focus();">
+          {{ ex }}
+        </button>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div id="resultado" class="mt-6 scroll-mt-24" aria-live="polite">
+        {% if consultou %}
+          {% include "nif/partials/resultado.html" %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="api" class="mx-auto max-w-6xl px-5 py-14">
+  <div class="grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
+    <div>
+      <p class="text-xs font-bold uppercase tracking-[0.2em] text-primary">Integração</p>
+      <h2 class="mt-2 font-display text-2xl font-bold sm:text-3xl">Um endpoint JSON para o teu sistema</h2>
+      <p class="mt-3 max-w-lg text-[15px] leading-relaxed text-base-content/65">
+        O mesmo motor de consulta está disponível por HTTP. Respostas estáveis, com distinção clara
+        entre NIF inexistente (<code class="font-mono text-xs">404</code>) e fonte indisponível
+        (<code class="font-mono text-xs">503</code>), e cache automático.
+      </p>
+      <div class="mt-5 flex flex-wrap gap-2 text-xs">
+        <span class="badge badge-outline border-base-300 bg-base-100">GET</span>
+        <span class="badge badge-outline border-base-300 bg-base-100">JSON</span>
+        <span class="badge badge-outline border-base-300 bg-base-100">Cache 24 h</span>
+        <span class="badge badge-outline border-base-300 bg-base-100">Opcional: X-API-Key</span>
+      </div>
+    </div>
+
+    <div class="overflow-hidden rounded-2xl border border-base-300 bg-[#0d1726] text-[#dbe7f3] shadow-lg" x-data="{ copiado: false }">
+      <div class="flex items-center justify-between border-b border-white/10 px-4 py-3">
+        <div class="flex items-center gap-2 text-xs font-semibold text-white/70">
+          <span class="h-2.5 w-2.5 rounded-full bg-[#ff5f57]/80"></span>
+          <span class="h-2.5 w-2.5 rounded-full bg-[#febc2e]/80"></span>
+          <span class="h-2.5 w-2.5 rounded-full bg-[#28c840]/80"></span>
+          <span class="ml-2">Exemplo</span>
+        </div>
+        <button type="button" class="rounded-md border border-white/15 px-2.5 py-1 text-[11px] font-medium text-white/70 transition hover:border-white/35 hover:text-white"
+                @click="navigator.clipboard.writeText($refs.cmd.innerText); copiado=true; setTimeout(()=>copiado=false, 1500)"
+                x-text="copiado ? 'Copiado!' : 'Copiar'">Copiar</button>
+      </div>
+      <pre class="overflow-x-auto p-4 font-mono text-[12.5px] leading-relaxed" x-ref="cmd">curl "{{ request.scheme }}://{{ request.get_host }}{% url 'nif:api_nif' '5000088927' %}" \
+  -H "Accept: application/json"</pre>
+    </div>
+  </div>
+</section>
+
+<section id="recentes" class="border-t border-base-300/70 bg-base-100">
+  <div class="mx-auto max-w-6xl px-5 py-12">
+    <div class="flex items-end justify-between gap-4">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-[0.2em] text-primary">Histórico</p>
+        <h2 class="mt-2 font-display text-2xl font-bold">Consultas recentes</h2>
+      </div>
+      <span class="text-xs text-base-content/50">Últimas {{ recentes|length }}</span>
+    </div>
+
+    {% if recentes %}
+    <div class="mt-6 overflow-hidden rounded-2xl border border-base-300">
+      <div class="overflow-x-auto">
+        <table class="table bg-base-100">
+          <thead class="bg-base-200/60 text-xs uppercase tracking-wider text-base-content/55">
+            <tr>
+              <th>NIF</th>
+              <th>Contribuinte</th>
+              <th>Estado</th>
+              <th>Resultado</th>
+              <th class="text-right">Hora</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in recentes %}
+            <tr class="hover:bg-base-200/40">
+              <td class="font-mono text-sm">{{ c.nif }}</td>
+              <td class="max-w-[260px] truncate text-sm text-base-content/80">{{ c.nome|default:"—" }}</td>
+              <td class="text-sm text-base-content/65">{{ c.estado|default:"—" }}</td>
+              <td>
+                {% if c.encontrado %}
+                  <span class="badge badge-success badge-soft badge-sm">Encontrado{% if c.from_cache %} · cache{% endif %}</span>
+                {% elif c.erro %}
+                  <span class="badge badge-warning badge-soft badge-sm">Sem resultado</span>
+                {% else %}
+                  <span class="badge badge-neutral badge-sm">—</span>
+                {% endif %}
+              </td>
+              <td class="text-right font-mono text-xs text-base-content/50">{{ c.criado_em|date:"d/m H:i" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% else %}
+    <div class="mt-6 rounded-2xl border border-dashed border-base-300 bg-base-200/30 px-6 py-10 text-center text-sm text-base-content/55">
+      Ainda não há consultas registadas. Introduz um NIF acima para começar.
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.body.addEventListener("htmx:afterSwap", function (evt) {
+    if (evt.detail.target && evt.detail.target.id === "resultado") {
+      evt.detail.target.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  });
+</script>
+{% endblock %}

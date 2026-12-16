@@ -1,0 +1,98 @@
+/* ==========================================================================
+   Consultar NIF — tema próprio sobre DaisyUI 5 / Tailwind (runtime local)
+   ========================================================================== */
+
+[data-theme="light"] {
+  --color-primary: #0f4c81;
+  --color-primary-content: #ffffff;
+  --color-secondary: #0e7490;
+  --color-secondary-content: #ffffff;
+  --color-accent: #c2741a;
+  --color-accent-content: #ffffff;
+  --color-neutral: #1c2a3a;
+  --color-neutral-content: #f1f5f9;
+  --color-base-100: #ffffff;
+  --color-base-200: #f3f6fa;
+  --color-base-300: #dde5ee;
+  --color-base-content: #17222f;
+  --color-info: #1d6fa5;
+  --color-info-content: #ffffff;
+  --color-success: #157f4a;
+  --color-success-content: #ffffff;
+  --color-warning: #b25e09;
+  --color-warning-content: #ffffff;
+  --color-error: #b42318;
+  --color-error-content: #ffffff;
+  --radius-selector: 0.6rem;
+  --radius-field: 0.65rem;
+  --radius-box: 1rem;
+  --border: 1px;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.font-display {
+  font-family: 'Sora', ui-sans-serif, system-ui, sans-serif;
+}
+
+.font-mono,
+code,
+pre {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Hero: gradiente suave + grelha discreta */
+.hero-bg {
+  background:
+    radial-gradient(ellipse 70% 60% at 50% -10%, rgba(15, 76, 129, 0.13), transparent 65%),
+    linear-gradient(rgba(15, 76, 129, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 76, 129, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 42px 42px, 42px 42px;
+  mask-image: linear-gradient(to bottom, black 55%, transparent 100%);
+}
+
+/* HTMX indicators */
+.htmx-indicator {
+  display: none !important;
+}
+.htmx-request .htmx-indicator,
+.htmx-request.htmx-indicator {
+  display: inline-flex !important;
+}
+
+/* Foco acessível */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Entrada suave do resultado */
+#resultado > * {
+  animation: resultado-in 0.22s ease-out;
+}
+@keyframes resultado-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #resultado > * {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
